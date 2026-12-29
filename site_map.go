@@ -1,10 +1,20 @@
 package main
 
 import (
+	"encoding/xml"
 	"fmt"
+	"os"
 	"sitemap/link"
 	"strings"
 )
+
+type url struct {
+	Location string `xml:"loc"`
+}
+type urlset struct {
+	XMLName xml.Name `xml:"urlset"`
+	Urls    []url    `xml:"url"`
+}
 
 func main() {
 	base := "https://calhoun.io"
@@ -45,8 +55,20 @@ func main() {
 
 		}
 	}
+	linksAsXml := []url{}
 	for link, _ := range visited {
-		fmt.Println(link)
+		linksAsXml = append(linksAsXml, url{Location: link})
+
+	}
+	rootUrlSet := urlset{Urls: linksAsXml}
+	xmlBytes, err := xml.MarshalIndent(rootUrlSet, "", "  ")
+	finalXml := append([]byte(xml.Header), xmlBytes...)
+	if err != nil {
+		panic(err)
+	}
+	err = os.WriteFile("output.xml", finalXml, 0644)
+	if err != nil {
+		panic(err)
 	}
 	fmt.Println("Total links found:", len(visited))
 }
